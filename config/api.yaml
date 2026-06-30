@@ -1,0 +1,58 @@
+# config/api.yaml — the per-API file.
+# For an API with a clean spec, this is the ONLY file you edit. Everything else
+# is the agnostic core, identical across every clone.
+#
+# This sample is wired to the bundled mini Petstore spec so the contract test
+# runs out of the box. Replace the values below to onboard a real API.
+
+# --- Upstream API ----------------------------------------------------------
+spec:
+  path: tests/fixtures/petstore-mini.json   # local file (recommended for prod)
+  # url: https://example.com/openapi.json    # ...or a remote spec (dev convenience)
+base_url: https://petstore.example.com/v1
+
+# --- Client <-> server auth (OAuth 2.1 Resource Server; never an AS) -------
+# Ignored under stdio (local dev), where credentials come from the environment.
+client_auth:
+  enabled: false                              # flip on for HTTP deploys
+  issuer: https://YOUR-IDP.example.com/       # external Authorization Server
+  audience: https://your-mcp-server.example.com
+  required_scopes: []
+  # jwks_uri is discovered from the issuer by default; override only if needed.
+
+# --- Server <-> upstream auth (pluggable credential injector) --------------
+upstream_auth:
+  mode: bearer                                # api_key | bearer | oauth_passthrough
+  token_env: PETSTORE_TOKEN                   # used by mode: bearer
+  # For mode: api_key
+  #   name: X-API-Key
+  #   in: header                              # header | query
+  #   value_env: PETSTORE_API_KEY
+  # For mode: oauth_passthrough: forwards the validated client token; no extra config.
+
+# --- Tool generation -------------------------------------------------------
+tools:
+  include: []            # if non-empty, expose ONLY matching operations
+  exclude: []            # e.g. ["DELETE *", "* /internal/*"]
+  promote: []            # operations to surface first
+  warn_over: 50          # startup WARNING above this tool count (never blocks startup)
+  annotate: []           # per-route hint overrides, e.g.
+    # - match: "POST /search"
+    #   readOnlyHint: true
+
+# --- Response handling -----------------------------------------------------
+responses:
+  max_bytes: 100000      # cap; above this the response is truncated with a clear marker
+
+# --- Upstream reliability --------------------------------------------------
+reliability:
+  timeout_seconds: 30
+  retry:
+    max_attempts: 3      # idempotent methods only (never POST); 429/503 with backoff
+
+# --- ChatGPT Deep Research (off by default) --------------------------------
+deep_research:
+  enabled: false
+  # search_operation: listPets               # a search/list operation -> search()
+  # fetch_operation: getPet                   # a get-by-id operation   -> fetch()
+  # field_map: { id: id, title: name, url: url, text: status }
